@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>記一筆｜公帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
+<style>
+  :root {
+    --adv-paper: #FFFCF6;
+    --adv-card: #FFFFFF;
+    --adv-chip: #F7F0E4;
+    --adv-ink: #3E3A39;
+    --adv-muted: #6E6662;
+    --adv-line: #D9CFC2;
+    --adv-coral: #F2A497;
+    --adv-yellow: #F6D27A;
+    --adv-green: #4E8A3A;
+    --adv-danger: #C0392B;
+    --adv-on-flat: #3E3A39;
+    --adv-drop: #3E3A39;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --adv-paper: #1F2440;
+      --adv-card: #2A3154;
+      --adv-chip: #343C63;
+      --adv-ink: #F3E9D2;
+      --adv-muted: #C2BBD2;
+      --adv-line: #4A5280;
+      --adv-coral: #E58E81;
+      --adv-yellow: #E8C468;
+      --adv-green: #A6D191;
+      --adv-danger: #FF8A7A;
+      --adv-drop: #0E1124;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { color-scheme: light dark; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--adv-paper);
+    color: var(--adv-ink);
+    font-family: "Huninn", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    font-size: 16px;
+  }
+  main { max-width: 480px; margin: 0 auto; padding: 10px 16px calc(84px + env(safe-area-inset-bottom)); }
+  /* 標題跟上方分頁重複，只留給報讀軟體，省下的高度讓表單一個畫面放得下 */
+  h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  #payer { margin-left: auto; }
+  section { margin-top: 10px; }
+  .label { display: block; margin-bottom: 4px; color: var(--adv-muted); font-size: 14px; line-height: 20px; }
+  .label-row { display: flex; align-items: center; gap: 10px; color: var(--adv-muted); font-size: 14px; }
+  .label-row .label { margin: 0; }
+  input {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 8px 12px;
+    border: 2px solid var(--adv-ink);
+    border-radius: 16px;
+    background: var(--adv-card);
+    color: var(--adv-ink);
+    font: inherit;
+  }
+  /* iOS 的日期欄有自己的最小寬度，不拿掉原生外觀會撐出畫面 */
+  #date { -webkit-appearance: none; appearance: none; max-width: 100%; }
+  #date::-webkit-date-and-time-value { margin: 0; text-align: left; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .amount { display: flex; gap: 8px; margin-top: 4px; }
+  #amount { flex: 1; padding-block: 4px; font-size: 26px; }
+  #plus {
+    flex: none;
+    width: 64px;
+    border: 2px solid var(--adv-ink);
+    border-radius: 16px;
+    background: var(--adv-chip);
+    color: var(--adv-ink);
+    font: inherit;
+    font-size: 26px;
+  }
+  #total { color: var(--adv-ink); }
+  .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #categories, #methods { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .chip {
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 4px;
+    border: 2px solid var(--adv-line);
+    border-radius: 16px;
+    background: var(--adv-card);
+    color: var(--adv-ink);
+    font: inherit;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  .chip[aria-checked="true"] {
+    border-color: var(--adv-ink);
+    background: var(--adv-yellow);
+    color: var(--adv-on-flat);
+    box-shadow: 0 3px 0 var(--adv-drop);
+  }
+  #tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #tabs .chip[aria-checked="true"] { background: var(--adv-coral); }
+  #ideas .chip { min-height: 56px; }
+  #eat-loc { margin-bottom: 10px; }
+  #loc-modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #eat-loc .chip { min-height: 44px; font-size: 13px; }
+  #eat-price { margin-bottom: 10px; }
+  #price-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #price-modes .chip { min-height: 44px; font-size: 13px; }
+  .hint-row { display: flex; align-items: center; gap: 8px; margin: 0 2px 12px; }
+  .hint { margin: 0; flex: 1; color: var(--adv-muted); font-size: 14px; line-height: 1.6; }
+  .loc-retry {
+    flex: none;
+    min-height: 36px;
+    padding: 4px 10px;
+    border: 2px solid var(--adv-line);
+    border-radius: 12px;
+    background: var(--adv-chip);
+    color: var(--adv-ink);
+    font: inherit;
+    font-size: 13px;
+  }
+  .drink { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-left: auto; color: var(--adv-ink); font-size: 15px; }
+  .drink input { width: 24px; min-height: 24px; height: 24px; accent-color: var(--adv-coral); }
+  footer {
+    position: fixed;
+    inset: auto 0 0;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: var(--adv-paper);
+    border-top: 2px solid var(--adv-line);
+  }
+  #submit {
+    display: block;
+    width: 100%;
+    max-width: 448px;
+    min-height: 50px;
+    margin: 0 auto;
+    border: 3px solid var(--adv-ink);
+    border-radius: 18px;
+    background: var(--adv-coral);
+    color: var(--adv-on-flat);
+    font: inherit;
+    font-size: 18px;
+  }
+  #submit:disabled { background: var(--adv-chip); color: var(--adv-muted); border-color: var(--adv-line); }
+  #status { margin: 10px 0 0; white-space: pre-line; line-height: 1.6; }
+  #status.is-error { color: var(--adv-danger); }
+  #status.is-ok { color: var(--adv-green); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">📝 記一筆</h1>
+
+  <div id="tabs" role="radiogroup" aria-label="要做什麼" hidden></div>
+
+  <section id="ideas" hidden>
+    <div id="eat-loc" hidden>
+      <div class="chips" id="loc-modes" role="radiogroup" aria-label="找吃的地點"></div>
+    </div>
+    <div id="eat-price" hidden>
+      <div class="chips" id="price-modes" role="radiogroup" aria-label="找吃的價位"></div>
+    </div>
+    <div class="hint-row">
+      <p class="hint" id="idea-hint"></p>
+      <button id="loc-retry" type="button" class="loc-retry" hidden>🔄 重新定位</button>
+    </div>
+    <div class="chips" id="idea-list"></div>
+  </section>
+
+  <form id="form" hidden>
+    <section>
+      <div class="chips" id="kinds" role="radiogroup" aria-label="種類"></div>
+    </section>
+    <section>
+      <div class="label-row">
+        <label class="label" for="amount">金額</label>
+        <span id="total"></span>
+        <span id="payer"></span>
+      </div>
+      <div class="amount">
+        <input id="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+        <button id="plus" type="button" aria-label="再加一個金額">＋</button>
+      </div>
+    </section>
+    <section class="only-expense">
+      <div class="label-row">
+        <span class="label" id="category-label">分類</span>
+        <label class="drink"><input id="drink" type="checkbox"> 🧋 寶寶的飲料</label>
+      </div>
+      <div class="chips" id="categories" role="radiogroup" aria-labelledby="category-label"></div>
+    </section>
+    <section class="only-expense">
+      <span class="label" id="method-label">付款方式</span>
+      <div class="chips" id="methods" role="radiogroup" aria-labelledby="method-label"></div>
+    </section>
+    <section class="pair">
+      <div>
+        <label class="label" for="date">日期</label>
+        <input id="date" type="date">
+      </div>
+      <div>
+        <label class="label" for="note">備註（可不填）</label>
+        <input id="note" type="text" maxlength="60" autocomplete="off" placeholder="例如：午餐">
+      </div>
+    </section>
+  </form>
+
+  <p id="status" role="status">載入中…</p>
+</main>
+
+<footer id="bar" hidden>
+  <button id="submit" type="submit" form="form" disabled>記下來</button>
+</footer>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+  const LIFF_ID = '2012359811-nXRL8yx1';
+  const API_URL = 'https://zvomerdcsxvuymnpuvxk.supabase.co/functions/v1/line-webhook/liff';
+  const AMOUNT_MAX = 9999999;
+  const KINDS = [
+    { key: 'expense', label: '💸 支出' },
+    { key: 'deposit', label: '💰 入金' },
+  ];
+  const NOTE_HINT = { expense: '例如：午餐', deposit: '例如：這個月存的' };
+  const METHODS = [
+    { key: 'card', label: '💳 公帳卡' },
+    { key: 'account', label: '🏦 公帳帳戶' },
+    { key: 'own', label: '👛 自己付' },
+  ];
+
+  const TABS = [
+    { key: 'ledger', label: '💰 記帳' },
+    { key: 'go', label: '🗺️ 去哪玩' },
+    { key: 'eat', label: '🍴 找吃的' },
+  ];
+  const SHILIN = { lat: 25.0936, lng: 121.5262, label: '士林站' };
+  const LOC_MODES = [
+    { key: 'gps', label: '📍 目前位置' },
+    { key: 'mid', label: '🤝 兩人中間' },
+    { key: 'shilin', label: '🏠 士林站' },
+  ];
+  const PRICE_MODES = [
+    { key: '', label: '✨ 不限', prefix: '' },
+    { key: 'low', label: '💵 平價', prefix: '平價' },
+    { key: 'mid', label: '💰 中價', prefix: '中價' },
+    { key: 'high', label: '🥂 偏高', prefix: '偏高' },
+  ];
+  /** 選了就把 text 傳進聊天室，由 bot 回卡片；text 要跟 line-webhook/parse.ts 的 COMMANDS 一致 */
+  const IDEAS = {
+    go: {
+      title: '🗺️ 去哪玩',
+      hint: '可挑一日／多日行程懶人包，或直接看雙北近期展覽、市集、花季與演出',
+      options: [
+        { label: '🎲 明天隨便挑', text: '明天隨便挑' },
+        { label: '🗓️ 這週末去哪玩', text: '週末去哪玩' },
+        { label: '🎪 最近活動', text: '最近活動' },
+        { label: '📆 週末活動', text: '週末活動' },
+        { label: '🖼️ 展覽快閃', text: '展覽' },
+        { label: '🛍️ 週末市集', text: '市集' },
+        { label: '🌸 花季限定', text: '花季' },
+        { label: '🎵 演出講座', text: '演出' },
+        { label: '☔ 室內行程', text: '室內的' },
+        { label: '🚇 近一點', text: '近一點' },
+        { label: '🧳 遠一點', text: '遠一點' },
+        { label: '🏃 動態的', text: '動態的' },
+        { label: '🛋 靜態的', text: '靜態的' },
+        { label: '✈️ 多日行程', text: '多日行程' },
+      ],
+    },
+    eat: {
+      title: '🍴 找吃的',
+      hint: '找你目前位置附近現在還有開的店，一次 5 家',
+      options: [
+        { label: '☕ 咖啡廳', text: '咖啡廳' },
+        { label: '🍲 火鍋', text: '火鍋' },
+        { label: '🥢 中式', text: '中式' },
+        { label: '🍝 西式', text: '西式' },
+        { label: '🍣 日式', text: '日式' },
+        { label: '🍖 燒肉', text: '燒肉' },
+        { label: '🍰 甜點', text: '甜點' },
+        { label: '🎲 隨便盲抽', text: '隨便吃' },
+      ],
+    },
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    tab: 'ledger',
+    kind: 'expense',
+    name: '',
+    category: null,
+    method: null,
+    idToken: '',
+    requestIds: {},
+    saving: false,
+    drinkTouched: false,
+    locMode: 'gps',
+    priceMode: '',
+    geo: null,
+    geoState: 'idle',
+    geoPromise: null,
+  };
+
+  function setStatus(text, kind) {
+    const el = $('status');
+    el.textContent = text;
+    el.className = kind ? `is-${kind}` : '';
+  }
+
+  function newRequestId() {
+    return `liff:${crypto.randomUUID()}`;
+  }
+
+  /** 支出與入金各用一個 id：存好才換新，失敗重送不會多記，也不會被另一種擋下 */
+  function renewRequestId(kind) {
+    state.requestIds[kind] = newRequestId();
+  }
+
+  function todayInTaipei() {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date());
+  }
+
+  /** 60+55 → 115；不合法回 null */
+  function amountValue() {
+    const text = $('amount').value.trim();
+    if (!/^\d+(\+\d+)*$/.test(text)) return null;
+    const sum = text.split('+').reduce((total, term) => total + Number(term), 0);
+    return sum >= 1 && sum <= AMOUNT_MAX ? sum : null;
+  }
+
+  function refresh() {
+    const amount = amountValue();
+    const text = $('amount').value;
+    $('total').textContent = amount !== null && text.includes('+') ? `合計 $${amount.toLocaleString('en-US')}` : '';
+    const isDeposit = state.kind === 'deposit';
+    for (const section of document.querySelectorAll('.only-expense')) section.hidden = isDeposit;
+    $('payer').textContent = `${state.name} ${isDeposit ? '入金' : '付的'}`;
+    $('note').placeholder = NOTE_HINT[state.kind];
+    const chosen = isDeposit || (state.category && state.method);
+    $('submit').disabled = state.saving || amount === null || !chosen || !$('date').value;
+  }
+
+  function renderChoices(mount, options, field, onChange = refresh) {
+    mount.replaceChildren(...options.map((option) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip';
+      chip.setAttribute('role', 'radio');
+      chip.setAttribute('aria-checked', String(state[field] === option.key));
+      chip.textContent = option.label;
+      chip.addEventListener('click', () => {
+        state[field] = option.key;
+        // 跟網頁一樣：選飲料甜點自動勾，手動動過就不再跟分類
+        if (field === 'category' && !state.drinkTouched) $('drink').checked = option.key === 'cafe';
+        for (const other of mount.children) other.setAttribute('aria-checked', String(other === chip));
+        onChange();
+      });
+      return chip;
+    }));
+  }
+
+  async function api(body) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...body, idToken: state.idToken }),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { status: res.status, data };
+  }
+
+  function resetForm() {
+    state.category = null;
+    state.method = null;
+    state.drinkTouched = false;
+    renewRequestId(state.kind);
+    $('drink').checked = false;
+    $('amount').value = '';
+    $('note').value = '';
+    for (const chip of document.querySelectorAll('.only-expense .chip')) chip.setAttribute('aria-checked', 'false');
+    refresh();
+  }
+
+  function canSendToChat() {
+    const type = liff.getContext()?.type;
+    return liff.isInClient() && ['utou', 'group', 'room'].includes(type);
+  }
+
+  /** 開在聊天室時把文字發進去並關閉；發不出去回 false */
+  async function sendToChat(text) {
+    if (!canSendToChat()) return false;
+    try {
+      await liff.sendMessages([{ type: 'text', text }]);
+    } catch (err) {
+      console.error('sendMessages 失敗', err);
+      return false;
+    }
+    liff.closeWindow();
+    return true;
+  }
+
+  function updateEatHint() {
+    if (state.tab !== 'eat') return;
+    const retry = $('loc-retry');
+    const price = PRICE_MODES.find((p) => p.key === state.priceMode);
+    const priceTag = price && price.prefix ? `（${price.prefix}，一次 5 家）` : '（一次 5 家）';
+    if (state.locMode === 'shilin') {
+      $('idea-hint').textContent = `找士林站附近現在還有開的店${priceTag}`;
+      retry.hidden = true;
+      return;
+    }
+    if (state.locMode === 'mid') {
+      if (state.geoState === 'loading') {
+        $('idea-hint').textContent = '🤝 正在取得你的位置以計算兩人中間點…';
+        retry.hidden = true;
+      } else if (state.geoState === 'ok') {
+        $('idea-hint').textContent = `🤝 已取得你的位置，點下方直接找兩人中間點${price && price.prefix ? `（${price.prefix}）` : ''}`;
+        retry.hidden = false;
+      } else {
+        $('idea-hint').textContent = '🤝 找兩人 1 小時內定位的中間點；缺誰定位 Bot 會引導分享';
+        retry.hidden = false;
+      }
+      return;
+    }
+    if (state.geoState === 'loading') {
+      $('idea-hint').textContent = '📍 正在取得目前位置…';
+      retry.hidden = true;
+    } else if (state.geoState === 'ok') {
+      $('idea-hint').textContent = `📍 已取得目前位置，找附近現在還有開的店${priceTag}`;
+      retry.hidden = false;
+    } else if (state.geoState === 'error') {
+      $('idea-hint').textContent = '📍 抓不到手機定位：點食物會在聊天室請你分享位置，或改選 🏠 士林站';
+      retry.hidden = false;
+    } else {
+      $('idea-hint').textContent = IDEAS.eat.hint;
+      retry.hidden = true;
+    }
+  }
+
+  function requestGeo(fresh = false) {
+    if (state.geoPromise) return state.geoPromise;
+    if (!navigator.geolocation) {
+      state.geo = null;
+      state.geoState = 'error';
+      updateEatHint();
+      return Promise.resolve(null);
+    }
+    state.geoState = 'loading';
+    updateEatHint();
+    const pending = new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          state.geo = {
+            lat: Number(pos.coords.latitude.toFixed(5)),
+            lng: Number(pos.coords.longitude.toFixed(5)),
+          };
+          state.geoState = 'ok';
+          updateEatHint();
+          resolve(state.geo);
+        },
+        () => {
+          state.geo = null;
+          state.geoState = 'error';
+          updateEatHint();
+          resolve(null);
+        },
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: fresh ? 0 : 60000 }
+      );
+    }).finally(() => {
+      if (state.geoPromise === pending) state.geoPromise = null;
+    });
+    state.geoPromise = pending;
+    return pending;
+  }
+
+  function onLocModeChange() {
+    if ((state.locMode === 'gps' || state.locMode === 'mid') && state.geoState === 'idle') {
+      requestGeo();
+      return;
+    }
+    updateEatHint();
+  }
+
+  async function askIdea(text) {
+    if (state.saving) return;
+    const pricePrefix = state.tab === 'eat' ? (PRICE_MODES.find((p) => p.key === state.priceMode)?.prefix ?? '') : '';
+    const midPrefix = state.tab === 'eat' && state.locMode === 'mid' ? '中間' : '';
+    const command = `${midPrefix}${pricePrefix}${text}`;
+    if (!canSendToChat()) {
+      setStatus(`這裡傳不進聊天室，請回 LINE 聊天室直接打「${command}」`, 'error');
+      return;
+    }
+    state.saving = true;
+    if (state.tab === 'eat') {
+      let target = null;
+      if (state.locMode === 'shilin') {
+        target = SHILIN;
+      } else {
+        if (state.geoState === 'loading' && state.geoPromise) {
+          setStatus('取得位置中…');
+          await state.geoPromise;
+        }
+        if (state.geo) target = { lat: state.geo.lat, lng: state.geo.lng, label: '目前位置' };
+      }
+      if (target) {
+        setStatus('設定位置中…');
+        try {
+          await api({ action: 'location', ...target });
+        } catch (err) {
+          console.error('設定位置失敗', err);
+        }
+      }
+    }
+    setStatus('傳送中…');
+    if (await sendToChat(command)) return;
+    state.saving = false;
+    setStatus(`這裡傳不進聊天室，請回 LINE 聊天室直接打「${command}」`, 'error');
+  }
+
+  /** 切分頁不清空填到一半的帳 */
+  function showTab() {
+    const idea = IDEAS[state.tab];
+    const isEat = state.tab === 'eat';
+    $('title').textContent = idea ? idea.title : '📝 記一筆';
+    $('form').hidden = Boolean(idea);
+    $('bar').hidden = Boolean(idea);
+    $('ideas').hidden = !idea;
+    $('eat-loc').hidden = !isEat;
+    $('eat-price').hidden = !isEat;
+    $('loc-retry').hidden = true;
+    setStatus('');
+    if (!idea) return;
+    if (isEat) {
+      if (state.locMode === 'gps' && state.geoState === 'idle') requestGeo();
+      else updateEatHint();
+    } else {
+      $('idea-hint').textContent = idea.hint;
+    }
+    $('idea-list').replaceChildren(...idea.options.map(({ label, text }) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip';
+      chip.textContent = label;
+      chip.addEventListener('click', () => askIdea(text));
+      return chip;
+    }));
+  }
+
+  /** 發不進聊天室時帳也已經存好，改在這裡顯示 */
+  async function finish(summary) {
+    if (await sendToChat(summary)) return;
+    setStatus(`${summary}\n已記下，可以再記一筆`, 'ok');
+    resetForm();
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    const amount = amountValue();
+    if (state.saving || amount === null) return;
+
+    state.saving = true;
+    refresh();
+    setStatus('記帳中…');
+    try {
+      const entry = { requestId: state.requestIds[state.kind], date: $('date').value, amount, note: $('note').value };
+      const { status, data } = await api(state.kind === 'deposit'
+        ? { action: 'deposit', ...entry }
+        : { action: 'save', ...entry, category: state.category, method: state.method, isDrink: $('drink').checked });
+      // 沒有摘要代表函式沒有處理這個動作（例如還是舊版），不能當成已記下
+      if (status !== 200 || !data.summary) throw new Error(`status ${status}`);
+      await finish(data.summary);
+    } catch (err) {
+      console.error('記帳失敗', err);
+      setStatus('沒有記到，內容還在，請再試一次', 'error');
+    } finally {
+      state.saving = false;
+      refresh();
+    }
+  }
+
+  /** 網址帶 view=book 時開帳本；LIFF 第一次轉址時參數還包在 liff.state 裡 */
+  function wantsBook() {
+    const query = new URLSearchParams(location.search);
+    return (query.get('view') ?? new URLSearchParams(query.get('liff.state') ?? '').get('view')) === 'book';
+  }
+
+  /** 帳本就是完整網頁：把密碼與身分寫進同網域的 localStorage，再跳去公帳分頁 */
+  async function openBook() {
+    const { status, data } = await api({ action: 'session' });
+    if (status === 403) {
+      setStatus('這個 LINE 帳號不能看公帳', 'error');
+      return;
+    }
+    if (status !== 200) throw new Error(`status ${status}`);
+    localStorage.setItem('dating_map_passphrase', data.passphrase);
+    localStorage.setItem('dating_map_identity', data.name);
+    localStorage.setItem('adv-intro-dismissed', '1');
+    location.replace('/adventure-map/?tab=ledger');
+  }
+
+  async function start() {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) {
+      liff.login({ redirectUri: location.href });
+      return;
+    }
+    state.idToken = liff.getIDToken();
+    if (wantsBook()) {
+      await openBook();
+      return;
+    }
+    KINDS.forEach(({ key }) => renewRequestId(key));
+
+    const { status, data } = await api({ action: 'init' });
+    if (status === 403) {
+      setStatus('這個 LINE 帳號不能記公帳', 'error');
+      return;
+    }
+    if (status !== 200) throw new Error(`status ${status}`);
+
+    state.name = data.name;
+    $('date').value = todayInTaipei();
+    renderChoices($('tabs'), TABS, 'tab', showTab);
+    renderChoices($('loc-modes'), LOC_MODES, 'locMode', onLocModeChange);
+    renderChoices($('price-modes'), PRICE_MODES, 'priceMode', updateEatHint);
+    renderChoices($('kinds'), KINDS, 'kind');
+    renderChoices($('categories'), data.categories.map((c) => ({ key: c.key, label: `${c.emoji} ${c.label}` })), 'category');
+    renderChoices($('methods'), METHODS, 'method');
+
+    $('loc-retry').addEventListener('click', () => {
+      state.geo = null;
+      requestGeo(true);
+    });
+
+    $('amount').addEventListener('input', refresh);
+    $('date').addEventListener('input', refresh);
+    $('drink').addEventListener('change', () => { state.drinkTouched = true; });
+    $('plus').addEventListener('click', () => {
+      const input = $('amount');
+      if (input.value && !input.value.endsWith('+')) input.value += '+';
+      input.focus();
+      refresh();
+    });
+    $('form').addEventListener('submit', submit);
+
+    $('tabs').hidden = false;
+    showTab();
+    refresh();
+  }
+
+  start().catch((err) => {
+    console.error('表單載入失敗', err);
+    setStatus('表單打不開，請稍後再試或到網頁記帳', 'error');
+  });
+</script>
+</body>
+</html>
